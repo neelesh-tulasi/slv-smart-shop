@@ -1,0 +1,89 @@
+{% extends 'base_admin.html' %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">{{ customer.name }}</h4>
+    <div class="small text-muted">{{ customer.mobile or 'No mobile' }} · {{ customer.business_type.name if customer.business_type else 'No business type' }} · {{ customer.pricing_category.name if customer.pricing_category else 'No pricing category' }}</div>
+  </div>
+  <div class="text-end">
+    <div class="small text-muted">Outstanding Balance</div>
+    <div class="fs-4 fw-bold text-danger">₹{{ customer.outstanding_balance|money }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form method="post" action="{{ url_for('customers.edit_customer', customer_id=customer.id) }}" class="card card-slv p-3">
+      <h6 class="fw-bold mb-2">Edit Profile</h6>
+      <div class="mb-2"><label class="form-label small fw-semibold">Name</label><input type="text" name="name" value="{{ customer.name }}" class="form-control form-control-sm" required></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Mobile</label><input type="tel" name="mobile" value="{{ customer.mobile or '' }}" class="form-control form-control-sm"></div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Business Type</label>
+        <select name="business_type_id" class="form-select form-select-sm">
+          <option value="">None</option>
+          {% for bt in business_types %}<option value="{{ bt.id }}" {% if customer.business_type_id == bt.id %}selected{% endif %}>{{ bt.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Pricing Category</label>
+        <select name="pricing_category_id" class="form-select form-select-sm">
+          <option value="">None</option>
+          {% for pc in pricing_categories %}<option value="{{ pc.id }}" {% if customer.pricing_category_id == pc.id %}selected{% endif %}>{{ pc.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="is_credit_eligible" value="1" {% if customer.is_credit_eligible %}checked{% endif %} id="ce2">
+        <label class="form-check-label small" for="ce2">Credit Eligible (Trusted)</label>
+      </div>
+      <button type="submit" class="btn btn-slv btn-sm w-100">Save</button>
+    </form>
+  </div>
+  <div class="col-lg-8">
+    <div class="card card-slv p-3 mb-3">
+      <h6 class="fw-bold mb-2">Bills History</h6>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Bill</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in bills %}
+            <tr>
+              <td><a href="{{ url_for('billing.view_bill', bill_id=b.id) }}">{{ b.bill_number }}</a></td>
+              <td class="small">{{ b.created_at.strftime('%d-%b-%Y') }}</td>
+              <td class="text-end">₹{{ b.total_amount|money }}</td>
+              <td class="text-end">₹{{ b.remaining_balance|money }}</td>
+              <td><span class="badge {% if b.status == 'cancelled' %}bg-secondary{% elif b.payment_status == 'paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ b.status if b.status == 'cancelled' else b.payment_status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted small">No bills yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-2">Credit Records & Installments</h6>
+      {% for cr in credits %}
+      <div class="border rounded p-2 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <strong>{{ cr.bill.bill_number }}</strong> · Due {{ cr.due_date.strftime('%d-%b-%Y') }}
+          {% if cr.is_overdue %}<span class="badge bg-danger ms-1">OVERDUE</span>{% endif %}
+          <div class="small text-muted">Original ₹{{ cr.original_amount|money }} · Paid ₹{{ cr.paid_amount|money }} · Balance <strong class="text-danger">₹{{ cr.remaining_balance|money }}</strong></div>
+        </div>
+        {% if cr.status in ['open', 'partial'] %}
+        <form method="post" action="{{ url_for('payments.pay_credit_installment', credit_id=cr.id) }}" class="d-flex gap-1">
+          <input type="number" step="0.01" max="{{ cr.remaining_balance }}" name="amount" placeholder="₹" class="form-control form-control-sm" style="width:90px;" required>
+          <select name="payment_method" class="form-select form-select-sm" style="width:85px;"><option value="cash">Cash</option><option value="upi">UPI</option></select>
+          <button type="submit" class="btn btn-sm btn-success">Pay</button>
+        </form>
+        {% else %}
+        <span class="badge bg-success">{{ cr.status.upper() }}</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="text-muted small">No credit records for this customer.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

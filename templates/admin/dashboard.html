@@ -1,0 +1,144 @@
+{% extends 'base_admin.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">Owner Dashboard</h4>
+    <div class="small text-muted">{{ shop_name }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('billing.new_bill') }}" class="btn btn-slv"><i class="bi bi-plus-circle me-1"></i>Create New Bill</a>
+    <a href="{{ url_for('selections.list_selections') }}" class="btn btn-outline-dark">
+      <i class="bi bi-bag-check me-1"></i>Selections {% if new_selections %}<span class="badge bg-danger">{{ new_selections }}</span>{% endif %}
+    </a>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('billing.new_bill') }}" class="btn btn-gold w-100 py-2"><i class="bi bi-receipt d-block fs-5"></i>New Bill</a></div>
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('products.add_product') }}" class="btn btn-light border w-100 py-2"><i class="bi bi-box-seam d-block fs-5"></i>Add Product</a></div>
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('purchases.new_purchase') }}" class="btn btn-light border w-100 py-2"><i class="bi bi-cart-plus d-block fs-5"></i>Add Purchase</a></div>
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('selections.list_selections') }}" class="btn btn-light border w-100 py-2"><i class="bi bi-bag-check d-block fs-5"></i>Selections</a></div>
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('payments.index') }}" class="btn btn-light border w-100 py-2"><i class="bi bi-cash-coin d-block fs-5"></i>Record Payment</a></div>
+  <div class="col-6 col-md-3 col-lg-2"><a href="{{ url_for('reports.index') }}" class="btn btn-light border w-100 py-2"><i class="bi bi-bar-chart-line d-block fs-5"></i>Reports</a></div>
+</div>
+
+<!-- Today's Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="small text-muted">Today's Sales</div>
+      <div class="stat-value">₹{{ total_sales|money }}</div>
+      <div class="small text-muted">{{ bill_count }} bill(s)</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="small text-muted">Cash / UPI Today</div>
+      <div class="fw-bold text-success">Cash: ₹{{ cash_sales|money }}</div>
+      <div class="fw-bold text-primary">UPI: ₹{{ upi_sales|money }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="small text-muted">Pending Credit</div>
+      <div class="stat-value text-danger">₹{{ total_pending_credit|money }}</div>
+      <div class="small text-muted">{{ overdue_credit_count }} overdue</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="small text-muted">Stock & Alerts</div>
+      <div class="fw-bold">{{ active_products_count }} active products</div>
+      <div class="small text-warning-emphasis">{{ total_pending_setup }} pending setup · {{ low_stock_count }} low</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Category-wise Stock Setup Status -->
+  <div class="col-lg-6">
+    <div class="card card-slv p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clipboard-check me-1"></i>Opening Stock Setup Status</h6>
+        <a href="{{ url_for('inventory.opening_stock') }}" class="btn btn-sm btn-outline-dark">Enter Stock</a>
+      </div>
+      {% for s in stock_setup_summary %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="fw-semibold">{{ s.category.name }}</span>
+          <span class="text-muted">{{ s.completed }}/{{ s.total }} ({{ s.percentage }}%) · {{ s.status_label }}</span>
+        </div>
+        <div class="progress" style="height: 8px;">
+          <div class="progress-bar {% if s.status == 'completed' %}bg-success{% elif s.status == 'partially_completed' %}bg-warning{% else %}bg-secondary{% endif %}" style="width: {{ s.percentage }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Pending Customer Selections -->
+  <div class="col-lg-6">
+    <div class="card card-slv p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-bag-check me-1"></i>Customer Selections</h6>
+        <a href="{{ url_for('selections.list_selections') }}" class="btn btn-sm btn-outline-dark">View All</a>
+      </div>
+      {% if recent_selections %}
+      <div class="list-group list-group-flush">
+        {% for sel in recent_selections %}
+        <a href="{{ url_for('selections.detail', sel_id=sel.id) }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ sel.reference_no }}</div>
+            <div class="small text-muted">{{ sel.customer_name or 'Walk-in' }} · {{ sel.items.count() }} item(s)</div>
+          </div>
+          <span class="badge {% if sel.status == 'new' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ sel.status.replace('_', ' ').title() }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-muted small py-3">No pending customer selections right now.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Bills -->
+  <div class="col-12">
+    <div class="card card-slv p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-journal-text me-1"></i>Recent Bills</h6>
+        <a href="{{ url_for('billing.list_bills') }}" class="btn btn-sm btn-outline-dark">All Bills</a>
+      </div>
+      {% if recent_bills %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Bill No</th><th>Date</th><th>Customer</th><th class="text-end">Total</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for b in recent_bills %}
+            <tr>
+              <td class="fw-semibold">{{ b.bill_number }}</td>
+              <td class="small">{{ b.created_at.strftime('%d-%b %I:%M %p') }}</td>
+              <td>{{ b.customer_name_snapshot }}</td>
+              <td class="text-end fw-semibold">₹{{ b.total_amount|money }}</td>
+              <td>
+                {% if b.status == 'cancelled' %}<span class="badge bg-secondary">Cancelled</span>
+                {% elif b.payment_status == 'paid' %}<span class="badge bg-success">Paid</span>
+                {% elif b.payment_status == 'partial' %}<span class="badge bg-warning text-dark">Partial</span>
+                {% else %}<span class="badge bg-danger">{{ b.payment_status.title() }}</span>{% endif %}
+              </td>
+              <td class="text-end"><a href="{{ url_for('billing.view_bill', bill_id=b.id) }}" class="btn btn-sm btn-outline-dark">Open</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small py-2">No bills created yet. Click <strong>Create New Bill</strong> to start billing.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

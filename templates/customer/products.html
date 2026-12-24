@@ -1,0 +1,125 @@
+{% extends 'base_customer.html' %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 gap-2">
+  <a href="{{ url_for('customer_select.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i> Categories
+  </a>
+  <h5 class="fw-bold mb-0 text-truncate" style="color: var(--slv-maroon);">{{ category.name }}</h5>
+  <div></div>
+</div>
+
+<form method="get" class="mb-3">
+  <div class="input-group">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search products in {{ category.name }}...">
+    <button type="submit" class="btn btn-slv"><i class="bi bi-search"></i></button>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for p in products %}
+  <div class="col-12 col-sm-6 col-lg-4">
+    <div class="card card-slv h-100">
+      {% set imgs = p.images.all() %}
+      {% if imgs|length > 1 %}
+      <div id="prodCarousel{{ p.id }}" class="carousel slide" data-bs-ride="false">
+        <div class="carousel-inner">
+          {% for img in imgs %}
+          <div class="carousel-item {% if img.is_primary or (loop.first and not p.images.filter_by(is_primary=True).first()) %}active{% endif %}">
+            <img src="{{ url_for('static', filename=img.file_path) }}" class="cust-product-img" loading="lazy" alt="{{ p.name }}">
+          </div>
+          {% endfor %}
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#prodCarousel{{ p.id }}" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon bg-dark rounded-circle p-1" aria-hidden="true"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#prodCarousel{{ p.id }}" data-bs-slide="next">
+          <span class="carousel-control-next-icon bg-dark rounded-circle p-1" aria-hidden="true"></span>
+        </button>
+      </div>
+      {% else %}
+        <img src="{{ url_for('static', filename=p.primary_image_path if p.primary_image_path else 'images/product-placeholder.svg') }}"
+             class="cust-product-img"
+             loading="lazy"
+             alt="{{ p.name }}">
+      {% endif %}
+      <div class="card-body d-flex flex-column">
+        <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+        <div class="small text-muted mb-2">
+          {% if p.brand %}<span class="me-2"><i class="bi bi-tag"></i> {{ p.brand }}</span>{% endif %}
+          {% if p.colour %}<span class="me-2">Colour: {{ p.colour }}</span>{% endif %}
+          {% if p.size %}<span>Size: {{ p.size }}</span>{% endif %}
+        </div>
+
+        <form method="post" action="{{ url_for('customer_select.cart_add') }}" class="mt-auto add-to-list-form">
+          <input type="hidden" name="product_id" value="{{ p.id }}">
+          {% if p.has_variants and p.active_variants %}
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">Choose Option</label>
+            <select name="variant_id" class="form-select form-select-sm" required>
+              {% for v in p.active_variants %}
+                <option value="{{ v.id }}">{{ v.variant_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text">Qty ({{ p.unit }})</span>
+            <input type="number" name="qty" value="1" min="0.5" step="any" class="form-control text-center" required>
+          </div>
+          <button type="submit" class="btn btn-slv btn-sm w-100">
+            <i class="bi bi-plus-lg me-1"></i> Add to My List
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No products found in this category.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".add-to-list-form").forEach(form => {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type='submit']");
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    try {
+      const resp = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        const navCount = document.getElementById("navCartCount");
+        if (navCount) navCount.textContent = data.cart_count;
+        const barCount = document.getElementById("barCartCount");
+        if (barCount) barCount.textContent = data.cart_count;
+        btn.classList.remove("btn-slv");
+        btn.classList.add("btn-success");
+        btn.innerHTML = '<i class="bi bi-check2"></i> Added!';
+        setTimeout(() => {
+          btn.classList.remove("btn-success");
+          btn.classList.add("btn-slv");
+          btn.innerHTML = orig;
+          btn.disabled = false;
+        }, 900);
+      } else {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+      }
+    } catch {
+      form.submit();
+    }
+  });
+});
+</script>
+{% endblock %}

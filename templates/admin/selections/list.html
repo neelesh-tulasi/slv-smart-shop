@@ -1,0 +1,44 @@
+{% extends 'base_admin.html' %}
+{% block title %}Customer Selections{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);"><i class="bi bi-bag-check me-2"></i>Customer Product Selections</h4>
+  <div class="btn-group btn-group-sm">
+    <a href="{{ url_for('selections.list_selections', status='active') }}" class="btn {% if status_filter == 'active' %}btn-dark{% else %}btn-outline-dark{% endif %}">Active</a>
+    <a href="{{ url_for('selections.list_selections', status='new') }}" class="btn {% if status_filter == 'new' %}btn-dark{% else %}btn-outline-dark{% endif %}">New</a>
+    <a href="{{ url_for('selections.list_selections', status='converted_to_bill') }}" class="btn {% if status_filter == 'converted_to_bill' %}btn-dark{% else %}btn-outline-dark{% endif %}">Billed</a>
+    <a href="{{ url_for('selections.list_selections', status='all') }}" class="btn {% if status_filter == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+  </div>
+</div>
+
+<div class="card card-slv overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Reference</th><th>Time</th><th>Customer</th><th>Items</th><th>Source</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in selections %}
+        <tr>
+          <td class="fw-bold">{{ s.reference_no }}</td>
+          <td class="small">{{ s.created_at.strftime('%d-%b %I:%M %p') }}</td>
+          <td>{{ s.customer_name or 'Walk-in' }}{% if s.customer_mobile %}<div class="small text-muted">{{ s.customer_mobile }}</div>{% endif %}</td>
+          <td>{{ s.items.count() }} item(s)</td>
+          <td><span class="badge bg-light text-dark border text-uppercase">{{ s.source }}</span></td>
+          <td>
+            <span class="badge {% if s.status == 'new' %}bg-danger{% elif s.status == 'converted_to_bill' %}bg-success{% elif s.status == 'cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">
+              {{ s.status.replace('_', ' ').title() }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('selections.detail', sel_id=s.id) }}" class="btn btn-sm btn-slv">Open</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No selections found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base_admin.html' %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3" style="color: var(--slv-maroon);"><i class="bi bi-people me-2"></i>Customers</h4>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-2">Register Customer</h6>
+      <div class="small text-muted mb-3">Business type and pricing category are separate fields.</div>
+      <form method="post">
+        <div class="mb-2"><label class="form-label small fw-semibold">Name *</label><input type="text" name="name" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Mobile</label><input type="tel" name="mobile" class="form-control"></div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Business Type</label>
+          <select name="business_type_id" class="form-select">
+            <option value="">Select...</option>
+            {% for bt in business_types %}<option value="{{ bt.id }}">{{ bt.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Pricing Category</label>
+          <select name="pricing_category_id" class="form-select">
+            <option value="">Select...</option>
+            {% for pc in pricing_categories %}<option value="{{ pc.id }}">{{ pc.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Address (Optional)</label><textarea name="address" class="form-control" rows="2"></textarea></div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="is_credit_eligible" value="1" id="credElig">
+          <label class="form-check-label small fw-semibold" for="credElig">Trusted / Regular (Credit Eligible)</label>
+        </div>
+        <button type="submit" class="btn btn-slv w-100">Register Customer</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <form method="get" class="mb-2 d-flex gap-2">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or mobile...">
+      <button type="submit" class="btn btn-outline-dark">Search</button>
+    </form>
+    <div class="card card-slv overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Customer</th><th>Business Type</th><th>Pricing Category</th><th class="text-end">Pending Credit</th><th></th></tr></thead>
+          <tbody>
+            {% for c in customers %}
+            <tr>
+              <td><div class="fw-semibold">{{ c.name }}</div><div class="small text-muted">{{ c.mobile or '' }}</div></td>
+              <td class="small">{{ c.business_type.name if c.business_type else '-' }}</td>
+              <td class="small">{{ c.pricing_category.name if c.pricing_category else '-' }}</td>
+              <td class="text-end {% if c.outstanding_balance > 0 %}text-danger fw-bold{% endif %}">₹{{ c.outstanding_balance|money }}</td>
+              <td class="text-end"><a href="{{ url_for('customers.detail', customer_id=c.id) }}" class="btn btn-sm btn-outline-dark">Open</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No registered customers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends 'base_admin.html' %}
+{% block title %}Bill {{ bill.bill_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">
+      {{ bill.bill_number }}
+      {% if bill.status == 'cancelled' %}<span class="badge bg-secondary ms-2">CANCELLED</span>{% endif %}
+    </h4>
+    <div class="small text-muted">{{ bill.created_at.strftime('%d-%b-%Y %I:%M %p') }} · {{ bill.customer_name_snapshot }} {% if bill.customer_mobile_snapshot %}({{ bill.customer_mobile_snapshot }}){% endif %}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('billing.bill_pdf', bill_id=bill.id) }}" target="_blank" class="btn btn-slv"><i class="bi bi-file-earmark-pdf me-1"></i>PDF Receipt</a>
+    <a href="{{ wa_url }}" target="_blank" class="btn btn-success"><i class="bi bi-whatsapp me-1"></i>Share WhatsApp</a>
+    <a href="{{ url_for('billing.new_bill') }}" class="btn btn-outline-dark">New Bill</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card card-slv p-3 mb-3">
+      <h6 class="fw-bold mb-2">Bill Items (Historical Snapshot)</h6>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Product</th><th class="text-end">Paid</th><th class="text-end">Free</th><th class="text-end">Stock Deducted</th><th class="text-end">Rate</th><th class="text-end">Disc.</th><th class="text-end">Total</th></tr>
+          </thead>
+          <tbody>
+            {% for item in bill.items.all() %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ item.product_name_snapshot }}</div>
+                {% if item.variant_label_snapshot %}<div class="small text-muted">{{ item.variant_label_snapshot }}</div>{% endif %}
+              </td>
+              <td class="text-end">{{ item.paid_qty|qty }} {{ item.unit_snapshot }}</td>
+              <td class="text-end">{% if item.free_qty > 0 %}<span class="badge bg-success">{{ item.free_qty|qty }} FREE</span>{% else %}-{% endif %}</td>
+              <td class="text-end small text-muted">{{ item.total_qty_deducted|qty }}</td>
+              <td class="text-end">₹{{ item.actual_unit_price|money }}</td>
+              <td class="text-end">{% if item.discount_amount > 0 %}₹{{ item.discount_amount|money }}{% else %}-{% endif %}</td>
+              <td class="text-end fw-bold">₹{{ item.line_total|money }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-2">Payment Transactions</h6>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Date</th><th>Method</th><th>Type</th><th>Ref</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            {% for p in bill.payments.all() %}
+            <tr>
+              <td class="small">{{ p.paid_at.strftime('%d-%b-%Y %I:%M %p') }}</td>
+              <td><span class="badge bg-light text-dark border text-uppercase">{{ p.payment_method }}</span></td>
+              <td class="small">{{ p.payment_type.replace('_', ' ').title() }}</td>
+              <td class="small">{{ p.reference_no or '-' }}</td>
+              <td class="text-end fw-semibold">₹{{ p.amount|money }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted small">No cash/UPI payments recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-slv p-3 mb-3">
+      <h6 class="fw-bold mb-2">Summary</h6>
+      <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span>₹{{ bill.subtotal_amount|money }}</span></div>
+      {% if bill.item_discount_total > 0 %}<div class="d-flex justify-content-between small mb-1"><span>Item Discounts</span><span>- ₹{{ bill.item_discount_total|money }}</span></div>{% endif %}
+      {% if bill.bill_discount_amount > 0 %}<div class="d-flex justify-content-between small mb-1"><span>Bill Discount</span><span>- ₹{{ bill.bill_discount_amount|money }}</span></div>{% endif %}
+      <hr class="my-2">
+      <div class="d-flex justify-content-between fw-bold fs-5 mb-2"><span>Total</span><span>₹{{ bill.total_amount|money }}</span></div>
+      <div class="d-flex justify-content-between small"><span>Cash Paid</span><span class="text-success">₹{{ bill.cash_paid|money }}</span></div>
+      <div class="d-flex justify-content-between small"><span>UPI Paid</span><span class="text-primary">₹{{ bill.upi_paid|money }}</span></div>
+      {% if bill.credit_amount > 0 %}<div class="d-flex justify-content-between small"><span>Credit</span><span class="text-warning-emphasis">₹{{ bill.credit_amount|money }}</span></div>{% endif %}
+      <div class="d-flex justify-content-between fw-bold mt-2"><span>Remaining Balance</span><span class="text-danger">₹{{ bill.remaining_balance|money }}</span></div>
+      <div class="mt-2"><span class="badge {% if bill.payment_status == 'paid' %}bg-success{% elif bill.payment_status == 'partial' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ bill.payment_status.upper() }}</span></div>
+    </div>
+
+    {% if bill.status == 'confirmed' and bill.remaining_balance > 0 %}
+    <div class="card card-slv p-3 mb-3 border-success-subtle">
+      <h6 class="fw-bold text-success mb-2"><i class="bi bi-cash-coin me-1"></i>Record Payment / Mark as Paid</h6>
+      <form method="post" action="{{ url_for('billing.record_payment', bill_id=bill.id) }}">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Amount Received (₹)</label>
+          <input type="number" step="0.01" min="0.01" max="{{ bill.remaining_balance }}" name="amount" value="{{ '%.2f'|format(bill.remaining_balance) }}" class="form-control form-control-sm fw-bold" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Payment Method</label>
+          <select name="payment_method" class="form-select form-select-sm">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="UPI Ref (optional)">
+        </div>
+        <button type="submit" class="btn btn-success btn-sm w-100">
+          <i class="bi bi-check2-circle me-1"></i>Save Payment
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if bill.status == 'confirmed' %}
+    <div class="card card-slv p-3 border-danger-subtle">
+      <h6 class="fw-bold text-danger mb-2">Cancel Bill (Reverses Stock)</h6>
+      <p class="small text-muted mb-2">Confirmed bills are never deleted. Cancelling marks this bill cancelled and restores stock.</p>
+      <form method="post" action="{{ url_for('billing.cancel', bill_id=bill.id) }}" onsubmit="return confirm('Cancel this bill and reverse stock?');">
+        <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Reason for cancellation" required>
+        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Cancel Bill</button>
+      </form>
+    </div>
+    {% elif bill.cancel_reason %}
+    <div class="alert alert-secondary small"><strong>Cancelled:</strong> {{ bill.cancel_reason }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

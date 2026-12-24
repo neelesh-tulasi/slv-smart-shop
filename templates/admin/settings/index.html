@@ -1,0 +1,41 @@
+{% extends 'base_admin.html' %}
+{% block title %}Settings & QR Code{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3" style="color: var(--slv-maroon);"><i class="bi bi-gear me-2"></i>Settings, Shop QR Code & Backup</h4>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" class="card card-slv p-3 p-md-4 mb-3">
+      <h6 class="fw-bold mb-3">Shop Settings</h6>
+      <div class="mb-2"><label class="form-label small fw-semibold">Full Shop Name</label><input type="text" name="shop_name" value="{{ shop_name }}" class="form-control"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Shop Address (for receipts)</label><input type="text" name="shop_address" value="{{ shop_address }}" class="form-control"></div>
+      <div class="row g-2 mb-2">
+        <div class="col-md-5"><label class="form-label small fw-semibold">Shop Phone</label><input type="text" name="shop_phone" value="{{ shop_phone }}" class="form-control"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Bill Prefix</label><input type="text" name="bill_prefix" value="{{ bill_prefix }}" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Max Credit Days</label><input type="number" name="max_credit_days" min="1" max="25" value="{{ max_credit_days }}" class="form-control"></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Public Website URL (Optional, for QR Code)</label>
+        <input type="text" name="qr_base_url" value="{{ qr_base_url }}" class="form-control" placeholder="e.g., https://your-shop.onrender.com (blank = current host)">
+      </div>
+      <button type="submit" class="btn btn-slv">Save Settings</button>
+    </form>
+
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-2"><i class="bi bi-database-down me-1"></i>Database Backup</h6>
+      <p class="small text-muted mb-2">Download a complete copy of your shop database for safe keeping.</p>
+      <a href="{{ url_for('settings.backup_db') }}" class="btn btn-outline-dark btn-sm"><i class="bi bi-download me-1"></i>Download Backup (.db)</a>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-slv p-4 text-center">
+      <h6 class="fw-bold mb-2"><i class="bi bi-qr-code me-1"></i>Customer Selection QR Code</h6>
+      <p class="small text-muted mb-3">Print and display this QR code inside the shop. Customers scan it to browse and select products (no prices shown).</p>
+      <img src="{{ url_for('settings.qr_code_image') }}" alt="Shop QR Code" class="img-fluid border rounded p-2 mx-auto mb-3" style="max-width: 240px;">
+      <div class="small text-break bg-light p-2 rounded border mb-2"><strong>QR URL:</strong> {{ selection_url }}</div>
+      <div class="small text-break bg-light p-2 rounded border mb-3"><strong>Tablet URL:</strong> {{ tablet_url }}</div>
+      <a href="{{ url_for('settings.qr_code_image') }}" download="slv_shop_qr.png" class="btn btn-slv btn-sm">Download QR PNG</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

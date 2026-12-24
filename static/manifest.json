@@ -1,0 +1,26 @@
+{
+  "id": "/admin/",
+  "name": "SLV Shop Owner App",
+  "short_name": "SLV Owner",
+  "description": "Sri Lakshmi Venkateshwara Shop Management, Billing & Inventory PWA",
+  "start_url": "/admin/dashboard",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8F4EE",
+  "theme_color": "#5B2333",
+  "icons": [
+    {
+      "src": "/static/images/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/images/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

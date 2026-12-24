@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+database/*.db
+static/uploads/products/*
+!static/uploads/products/.gitkeep
+static/uploads/purchase_bills/*
+!static/uploads/purchase_bills/.gitkeep

@@ -1,0 +1,91 @@
+{% extends 'base_admin.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);"><i class="bi bi-bar-chart-line me-2"></i>Business Reports</h4>
+  <div class="btn-group btn-group-sm">
+    <a href="{{ url_for('reports.index', period='today') }}" class="btn {% if period == 'today' %}btn-dark{% else %}btn-outline-dark{% endif %}">Today</a>
+    <a href="{{ url_for('reports.index', period='week') }}" class="btn {% if period == 'week' %}btn-dark{% else %}btn-outline-dark{% endif %}">7 Days</a>
+    <a href="{{ url_for('reports.index', period='month') }}" class="btn {% if period == 'month' %}btn-dark{% else %}btn-outline-dark{% endif %}">This Month</a>
+  </div>
+</div>
+
+<form method="get" class="card card-slv p-3 mb-3 row g-2 align-items-end">
+  <input type="hidden" name="period" value="custom">
+  <div class="col-md-4"><label class="form-label small fw-semibold">From Date</label><input type="date" name="start_date" value="{{ start_date.isoformat() }}" class="form-control form-control-sm"></div>
+  <div class="col-md-4"><label class="form-label small fw-semibold">To Date</label><input type="date" name="end_date" value="{{ end_date.isoformat() }}" class="form-control form-control-sm"></div>
+  <div class="col-md-4"><button type="submit" class="btn btn-sm btn-slv w-100">Apply Custom Range</button></div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-2"><div class="stat-card"><div class="small text-muted">Bills</div><div class="stat-value">{{ summary.bill_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="small text-muted">Total Sales</div><div class="stat-value">₹{{ summary.total_sales|money }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="stat-card"><div class="small text-muted">Cash</div><div class="fw-bold text-success fs-5">₹{{ summary.cash_received|money }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="stat-card"><div class="small text-muted">UPI</div><div class="fw-bold text-primary fs-5">₹{{ summary.upi_received|money }}</div></div></div>
+  <div class="col-12 col-md-3"><div class="stat-card"><div class="small text-muted">Credit / Pending</div><div class="fw-bold text-danger fs-5">₹{{ summary.credit_sales|money }}</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card card-slv p-3 h-100">
+      <h6 class="fw-bold mb-2">Product-wise Sales</h6>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Product</th><th class="text-end">Paid</th><th class="text-end">Free</th><th class="text-end">Sales ₹</th></tr></thead>
+          <tbody>
+            {% for row in product_stats %}
+            <tr>
+              <td>{{ row.product_name_snapshot }}</td>
+              <td class="text-end">{{ row.paid_qty|qty }}</td>
+              <td class="text-end">{{ row.free_qty|qty }}</td>
+              <td class="text-end fw-semibold">₹{{ row.sales_amount|money }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted small">No sales in this period.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-slv p-3 h-100">
+      <h6 class="fw-bold mb-2">Category-wise Sales</h6>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Category</th><th class="text-end">Sales ₹</th></tr></thead>
+          <tbody>
+            {% for name, amt in category_stats %}
+            <tr><td>{{ name }}</td><td class="text-end fw-semibold">₹{{ amt|money }}</td></tr>
+            {% else %}
+            <tr><td colspan="2" class="text-muted small">No sales in this period.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-2">Customer Summary</h6>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Customer</th><th class="text-end">Bills</th><th class="text-end">Purchases</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th>Last Purchase</th></tr></thead>
+          <tbody>
+            {% for r in customer_rows %}
+            <tr>
+              <td><a href="{{ url_for('customers.detail', customer_id=r.customer.id) }}">{{ r.customer.name }}</a></td>
+              <td class="text-end">{{ r.bill_count }}</td>
+              <td class="text-end">₹{{ r.total_purchases|money }}</td>
+              <td class="text-end text-success">₹{{ r.total_paid|money }}</td>
+              <td class="text-end {% if r.outstanding > 0 %}text-danger fw-bold{% endif %}">₹{{ r.outstanding|money }}</td>
+              <td class="small">{{ r.last_purchase.strftime('%d-%b-%Y') if r.last_purchase else '-' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends 'base_admin.html' %}
+{% block title %}New Purchase{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3" style="color: var(--slv-maroon);">Record Supplier Purchase (Increases Stock)</h4>
+<form method="post" enctype="multipart/form-data" id="purchaseForm" class="card card-slv p-3 p-md-4">
+  <input type="hidden" name="items_json" id="pItemsJson">
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Supplier *</label>
+      <select name="supplier_id" class="form-select" required>
+        <option value="">Choose supplier...</option>
+        {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Purchase Date</label>
+      <input type="date" name="purchase_date" value="{{ today }}" class="form-control">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Supplier Bill No</label>
+      <input type="text" name="supplier_bill_no" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Payment Method</label>
+      <select name="payment_method" class="form-select">
+        <option value="cash">Cash</option>
+        <option value="upi">UPI</option>
+        <option value="bank_transfer">Bank Transfer</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="p-3 rounded bg-light border mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Select Product</label>
+        <select id="pProductSelect" class="form-select form-select-sm">
+          <option value="">Choose product...</option>
+          {% for p in products %}
+            <option value="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.purchase_price or 0 }}">{{ p.name }} ({{ p.unit }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-4 col-md-2">
+        <label class="form-label small fw-semibold">Quantity</label>
+        <input type="number" step="any" min="0.001" id="pQty" value="1" class="form-control form-control-sm">
+      </div>
+      <div class="col-4 col-md-3">
+        <label class="form-label small fw-semibold">Purchase Rate (₹)</label>
+        <input type="number" step="0.01" min="0" id="pPrice" value="0" class="form-control form-control-sm">
+      </div>
+      <div class="col-4 col-md-2">
+        <button type="button" id="addPItemBtn" class="btn btn-sm btn-slv w-100">+ Add Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pItemsList" class="mb-3"></div>
+
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Upload Bill Photo / PDF (Optional)</label>
+      <input type="file" name="attachment" accept=".png,.jpg,.jpeg,.webp,.pdf" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Notes</label>
+      <input type="text" name="notes" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3 text-end">
+      <div class="small text-muted">Total Purchase</div>
+      <div class="fs-4 fw-bold" style="color: var(--slv-maroon);" id="pGrandTotal">₹0.00</div>
+    </div>
+  </div>
+  <hr>
+  <button type="submit" class="btn btn-slv btn-lg">Confirm Purchase & Add Stock</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const pItems = [];
+const sel = document.getElementById("pProductSelect");
+sel.addEventListener("change", () => {
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.price) document.getElementById("pPrice").value = opt.dataset.price;
+});
+document.getElementById("addPItemBtn").addEventListener("click", () => {
+  const pid = sel.value;
+  if (!pid) return;
+  const opt = sel.options[sel.selectedIndex];
+  const qty = Number(document.getElementById("pQty").value || 0);
+  const price = Number(document.getElementById("pPrice").value || 0);
+  if (qty <= 0) return;
+  pItems.push({ product_id: Number(pid), variant_id: null, name: opt.dataset.name, quantity: qty, purchase_price: price });
+  renderP();
+});
+function removeP(i) { pItems.splice(i, 1); renderP(); }
+function renderP() {
+  let total = 0;
+  const list = document.getElementById("pItemsList");
+  list.innerHTML = pItems.map((it, i) => {
+    const lt = it.quantity * it.purchase_price;
+    total += lt;
+    return `<div class="d-flex justify-content-between align-items-center border-bottom py-2">
+      <div><strong>${it.name}</strong> · ${it.quantity} × ₹${it.purchase_price.toFixed(2)}</div>
+      <div><strong class="me-3">₹${lt.toFixed(2)}</strong><button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeP(${i})">&times;</button></div>
+    </div>`;
+  }).join("");
+  document.getElementById("pGrandTotal").textContent = "₹" + total.toFixed(2);
+}
+document.getElementById("purchaseForm").addEventListener("submit", (e) => {
+  if (!pItems.length) { e.preventDefault(); alert("Add at least one item."); return; }
+  document.getElementById("pItemsJson").value = JSON.stringify(pItems);
+});
+</script>
+{% endblock %}

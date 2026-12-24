@@ -1,0 +1,49 @@
+<a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+  <i class="bi bi-speedometer2"></i> Dashboard
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('billing.') %}active{% endif %}" href="{{ url_for('billing.new_bill') }}">
+  <i class="bi bi-receipt-cutoff"></i> New Bill
+</a>
+<a class="nav-link {% if request.endpoint == 'billing.list_bills' %}active{% endif %}" href="{{ url_for('billing.list_bills') }}">
+  <i class="bi bi-journal-text"></i> Bills History
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('selections.') %}active{% endif %}" href="{{ url_for('selections.list_selections') }}">
+  <i class="bi bi-bag-check"></i> Customer Selections
+  <span class="badge bg-danger ms-auto js-sel-badge {% if new_sel_badge == 0 %}d-none{% endif %}">{{ new_sel_badge }}</span>
+</a>
+<hr class="my-2">
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('products.') %}active{% endif %}" href="{{ url_for('products.list_products') }}">
+  <i class="bi bi-box-seam"></i> Products
+</a>
+<a class="nav-link {% if request.endpoint == 'categories.list_categories' %}active{% endif %}" href="{{ url_for('categories.list_categories') }}">
+  <i class="bi bi-grid"></i> Categories
+</a>
+<a class="nav-link {% if request.endpoint == 'categories.agarbathi_settings' %}active{% endif %}" href="{{ url_for('categories.agarbathi_settings') }}">
+  <i class="bi bi-stars"></i> Agarbathi Rules
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('inventory.') %}active{% endif %}" href="{{ url_for('inventory.index') }}">
+  <i class="bi bi-clipboard-check"></i> Stock Management
+</a>
+<hr class="my-2">
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('suppliers.') %}active{% endif %}" href="{{ url_for('suppliers.list_suppliers') }}">
+  <i class="bi bi-truck"></i> Suppliers
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('purchases.') %}active{% endif %}" href="{{ url_for('purchases.list_purchases') }}">
+  <i class="bi bi-cart-plus"></i> Purchases
+</a>
+<hr class="my-2">
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('customers.') %}active{% endif %}" href="{{ url_for('customers.list_customers') }}">
+  <i class="bi bi-people"></i> Customers
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('payments.') %}active{% endif %}" href="{{ url_for('payments.index') }}">
+  <i class="bi bi-cash-coin"></i> Payments & Credit
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('reports.') %}active{% endif %}" href="{{ url_for('reports.index') }}">
+  <i class="bi bi-bar-chart-line"></i> Reports
+</a>
+<a class="nav-link {% if request.endpoint and request.endpoint.startswith('settings.') %}active{% endif %}" href="{{ url_for('settings.index') }}">
+  <i class="bi bi-gear"></i> Settings & QR
+</a>
+<a class="nav-link" href="{{ url_for('auth.change_password') }}">
+  <i class="bi bi-key"></i> Change Password
+</a>

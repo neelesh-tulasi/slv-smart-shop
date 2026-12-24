@@ -1,0 +1,60 @@
+{% extends 'base_customer.html' %}
+{% block title %}Review My Selection{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0" style="color: var(--slv-maroon);"><i class="bi bi-bag-check me-2"></i>My Selected Products</h5>
+  <a href="{{ url_for('customer_select.index') }}" class="btn btn-outline-secondary btn-sm">+ Add More</a>
+</div>
+
+{% if cart %}
+<div class="card card-slv p-3 mb-3">
+  {% for item in cart %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 {% if not loop.last %}border-bottom{% endif %}">
+    <div class="flex-grow-1">
+      <div class="fw-bold">{{ item.product_name }}</div>
+      <div class="small text-muted">
+        {% if item.variant_label %}{{ item.variant_label }} · {% endif %}
+        {% if item.brand %}{{ item.brand }} · {% endif %}
+        Unit: {{ item.unit }}
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('customer_select.cart_update') }}" class="d-flex align-items-center gap-2">
+      <input type="hidden" name="key" value="{{ item.key }}">
+      <input type="number" name="qty" value="{{ item.qty|qty }}" min="0.5" step="any" class="form-control form-control-sm text-center" style="width: 72px;">
+      <button type="submit" name="action" value="update" class="btn btn-sm btn-outline-dark">Update</button>
+      <button type="submit" name="action" value="remove" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="post" action="{{ url_for('customer_select.submit') }}" class="card card-slv p-3">
+  <h6 class="fw-bold mb-2">Send List to Shop Counter</h6>
+  <p class="small text-muted mb-3">Name and mobile number are optional. The shop owner will check items and prepare your final bill.</p>
+  <div class="row g-2 mb-3">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Your Name (Optional)</label>
+      <input type="text" name="customer_name" class="form-control" placeholder="Enter your name">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Mobile Number (Optional)</label>
+      <input type="tel" name="customer_mobile" class="form-control" placeholder="For WhatsApp receipt">
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Notes (Optional)</label>
+      <textarea name="notes" class="form-control" rows="2" placeholder="Any colour/brand preference..."></textarea>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-slv btn-lg w-100">
+    <i class="bi bi-send-check me-1"></i> Submit Product Selection
+  </button>
+</form>
+{% else %}
+<div class="card card-slv p-5 text-center">
+  <i class="bi bi-bag fs-1 text-muted d-block mb-2"></i>
+  <h6>Your selection list is empty.</h6>
+  <p class="small text-muted">Browse categories and add the items you need.</p>
+  <a href="{{ url_for('customer_select.index') }}" class="btn btn-slv mx-auto">Browse Products</a>
+</div>
+{% endif %}
+{% endblock %}

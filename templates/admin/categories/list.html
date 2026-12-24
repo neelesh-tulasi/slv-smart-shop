@@ -1,0 +1,56 @@
+{% extends 'base_admin.html' %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3" style="color: var(--slv-maroon);"><i class="bi bi-grid me-2"></i>Categories & Subcategories</h4>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-slv p-3">
+      <h6 class="fw-bold mb-3">Add New Category</h6>
+      <form method="post">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Category Name</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g., Fancy Lace">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Description</label>
+          <textarea name="description" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Display Order</label>
+          <input type="number" name="display_order" class="form-control" value="10">
+        </div>
+        <button type="submit" class="btn btn-slv w-100">Add Category</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% for cat in categories %}
+    <div class="card card-slv p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <h6 class="fw-bold mb-1">
+            {{ cat.name }}
+            {% if not cat.is_active %}<span class="badge bg-secondary ms-1">Inactive</span>{% endif %}
+          </h6>
+          <div class="small text-muted">{{ cat.description or '' }}</div>
+          <div class="mt-2 d-flex flex-wrap gap-1">
+            {% for sub in cat.subcategories.all() %}
+              <span class="badge bg-light text-dark border">{{ sub.name }}</span>
+            {% else %}
+              <span class="small text-muted">No subcategories yet</span>
+            {% endfor %}
+          </div>
+        </div>
+        <span class="badge bg-warning-subtle text-dark border">{{ cat.products.count() }} product(s)</span>
+      </div>
+      <form method="post" action="{{ url_for('categories.add_subcategory', cat_id=cat.id) }}" class="mt-3 d-flex gap-2">
+        <input type="text" name="name" class="form-control form-control-sm" placeholder="Add subcategory to {{ cat.name }}..." required>
+        <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap">+ Subcategory</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

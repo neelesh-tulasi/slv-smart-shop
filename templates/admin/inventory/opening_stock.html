@@ -1,0 +1,54 @@
+{% extends 'base_admin.html' %}
+{% block title %}Opening Stock Setup{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">Opening Stock Setup</h4>
+  <a href="{{ url_for('inventory.index') }}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for s in setup_summary %}
+  <a href="{{ url_for('inventory.opening_stock', category_id=s.category.id) }}" class="btn btn-sm {% if selected_summary and selected_summary.category.id == s.category.id %}btn-slv{% else %}btn-outline-dark{% endif %}">
+    {{ s.category.name }} ({{ s.completed }}/{{ s.total }})
+  </a>
+  {% endfor %}
+</div>
+
+{% if selected_summary %}
+<div class="card card-slv p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">{{ selected_summary.category.name }} — {{ selected_summary.status_label }} ({{ selected_summary.percentage }}%)</h6>
+    <span class="badge badge-pending">{{ selected_summary.pending_count }} item(s) pending</span>
+  </div>
+  {% if selected_summary.pending_items %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Product / Variant</th><th>Unit</th><th style="width: 340px;">Enter Physical Count</th></tr></thead>
+      <tbody>
+        {% for item in selected_summary.pending_items %}
+        <tr>
+          <td class="fw-semibold">
+            {{ item.product.name }}
+            {% if item.variant %}<span class="text-muted small">({{ item.variant.variant_label }})</span>{% endif %}
+          </td>
+          <td>{{ item.variant.effective_unit if item.variant else item.product.unit }}</td>
+          <td>
+            <form method="post" class="d-flex gap-2">
+              <input type="hidden" name="category_id" value="{{ selected_summary.category.id }}">
+              <input type="hidden" name="product_id" value="{{ item.product.id }}">
+              {% if item.variant %}<input type="hidden" name="variant_id" value="{{ item.variant.id }}">{% endif %}
+              <input type="number" step="any" min="0" name="quantity" class="form-control form-control-sm" placeholder="Counted qty (0 OK)" required>
+              <button type="submit" class="btn btn-sm btn-slv text-nowrap">Save Count</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-success mb-0"><i class="bi bi-check-circle me-1"></i>All items in <strong>{{ selected_summary.category.name }}</strong> have opening stock completed!</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

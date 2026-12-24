@@ -1,0 +1,169 @@
+:root {
+  --slv-maroon: #5B2333;
+  --slv-maroon-dark: #3E1521;
+  --slv-gold: #C89B3C;
+  --slv-gold-soft: #FBF4E4;
+  --slv-cream: #F8F4EE;
+  --slv-text: #221B1E;
+  --slv-muted: #6C6265;
+  --slv-border: #E5DCD2;
+}
+
+body {
+  background-color: var(--slv-cream);
+  color: var(--slv-text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+.slv-navbar {
+  background: linear-gradient(135deg, var(--slv-maroon-dark), var(--slv-maroon));
+  border-bottom: 3px solid var(--slv-gold);
+}
+
+.slv-brand-title {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  font-size: 1.02rem;
+}
+
+.slv-sidebar {
+  background: #fff;
+  border-right: 1px solid var(--slv-border);
+  min-height: calc(100vh - 60px);
+}
+
+.slv-sidebar .nav-link {
+  color: var(--slv-text);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.2rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.slv-sidebar .nav-link:hover,
+.slv-sidebar .nav-link.active {
+  background-color: var(--slv-gold-soft);
+  color: var(--slv-maroon);
+}
+
+.card-slv {
+  border: 1px solid var(--slv-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(62, 21, 33, 0.04);
+  background: #fff;
+}
+
+.stat-card {
+  border: 1px solid var(--slv-border);
+  border-radius: 14px;
+  background: #fff;
+  padding: 1rem 1.1rem;
+  transition: transform 0.12s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-1px);
+}
+
+.stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--slv-maroon);
+}
+
+.btn-slv {
+  background-color: var(--slv-maroon);
+  border-color: var(--slv-maroon);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-slv:hover {
+  background-color: var(--slv-maroon-dark);
+  border-color: var(--slv-maroon-dark);
+  color: #fff;
+}
+
+.btn-gold {
+  background-color: var(--slv-gold);
+  border-color: var(--slv-gold);
+  color: #231807;
+  font-weight: 600;
+}
+
+.btn-gold:hover {
+  background-color: #b5892f;
+  color: #231807;
+}
+
+.badge-pending {
+  background-color: #FFF3CD;
+  color: #7A5800;
+  border: 1px solid #F1D37A;
+}
+
+/* Customer Interface Cards */
+.cust-cat-card {
+  border: 1px solid var(--slv-border);
+  border-radius: 16px;
+  background: #fff;
+  padding: 1.25rem;
+  text-decoration: none;
+  color: var(--slv-text);
+  display: block;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cust-cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(91, 35, 51, 0.12);
+  color: var(--slv-maroon);
+}
+
+.cust-cat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--slv-gold-soft);
+  color: var(--slv-maroon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.cust-product-img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 12px 12px 0 0;
+  background: var(--slv-gold-soft);
+}
+
+.cust-img-placeholder {
+  width: 100%;
+  height: 140px;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(135deg, #FBF4E4, #F2E6D0);
+  color: var(--slv-maroon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.3rem;
+}
+
+.mobile-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid var(--slv-border);
+  padding: 0.6rem 1rem;
+  z-index: 1030;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+}

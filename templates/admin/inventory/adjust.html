@@ -1,0 +1,45 @@
+{% extends 'base_admin.html' %}
+{% block title %}Manual Stock Adjustment{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card card-slv p-4">
+      <h5 class="fw-bold mb-3" style="color: var(--slv-maroon);">Manual / Damaged Stock Adjustment</h5>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Product *</label>
+          <select name="product_id" class="form-select" required>
+            <option value="">Choose product...</option>
+            {% for p in products %}<option value="{{ p.id }}">{{ p.name }} ({{ p.stock_display }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold">Type</label>
+            <select name="movement_type" class="form-select">
+              <option value="manual_adjustment">Manual Correction</option>
+              <option value="damaged_adjustment">Damaged Stock (Deduct)</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">Direction</label>
+            <select name="direction" class="form-select">
+              <option value="add">Add (+)</option>
+              <option value="deduct">Deduct (-)</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Quantity *</label>
+          <input type="number" step="any" min="0.001" name="quantity" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Reason (Required) *</label>
+          <input type="text" name="reason" class="form-control" placeholder="e.g., Recount correction or damaged packets" required>
+        </div>
+        <button type="submit" class="btn btn-slv w-100">Save Adjustment</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

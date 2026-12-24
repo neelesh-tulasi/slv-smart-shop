@@ -1,0 +1,200 @@
+{% extends 'base_admin.html' %}
+{% block title %}{{ 'Edit' if product else 'Add' }} Product{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">{{ 'Edit Product' if product else 'Add New Product' }}</h4>
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary btn-sm">Back to Products</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card card-slv p-3 p-md-4">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Product Name *</label>
+      <input type="text" name="name" value="{{ product.name if product else '' }}" class="form-control" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Category *</label>
+      <select name="category_id" class="form-select" required>
+        <option value="">Choose category...</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Subcategory</label>
+      <select name="subcategory_id" class="form-select">
+        <option value="">None</option>
+        {% for s in subcategories %}
+          <option value="{{ s.id }}" {% if product and product.subcategory_id == s.id %}selected{% endif %}>{{ s.name }} ({{ s.category.name }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Brand</label>
+      <input type="text" name="brand" value="{{ product.brand if product and product.brand else '' }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Colour</label>
+      <input type="text" name="colour" value="{{ product.colour if product and product.colour else '' }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Size</label>
+      <input type="text" name="size" value="{{ product.size if product and product.size else '' }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Unit of Measurement</label>
+      <input type="text" name="unit" value="{{ product.unit if product else 'piece' }}" class="form-control" placeholder="piece, packet, reel, meter, dozen">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Purchase Price (₹)</label>
+      <input type="number" step="0.01" name="purchase_price" value="{{ product.purchase_price if product and product.purchase_price is not none else '' }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Reference Selling Price (₹)</label>
+      <input type="number" step="0.01" name="reference_selling_price" value="{{ product.reference_selling_price if product and product.reference_selling_price is not none else '' }}" class="form-control">
+      <div class="form-text small">Shown as hint only. Never forced in billing.</div>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Minimum Stock Alert Qty</label>
+      <input type="number" step="0.001" name="min_stock_qty" value="{{ product.min_stock_qty if product else 0 }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Primary Supplier</label>
+      <select name="primary_supplier_id" class="form-select">
+        <option value="">None</option>
+        {% for sup in suppliers %}
+          <option value="{{ sup.id }}" {% if product and product.primary_supplier_id == sup.id %}selected{% endif %}>{{ sup.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Product Images (JPG, PNG, WebP · Max 5 MB each)</label>
+      <input type="file" name="images" id="productImagesInput" accept="image/png,image/jpeg,image/webp" multiple class="form-control">
+      <div class="form-text small">Choose one or multiple photos from your computer or mobile gallery. Images are automatically resized & optimized for mobile.</div>
+      {% if product %}
+      <div class="form-check mt-1">
+        <input class="form-check-input" type="checkbox" name="set_as_primary" value="1" id="setAsPrimary">
+        <label class="form-check-label small" for="setAsPrimary">Make the first newly uploaded image the main product image</label>
+      </div>
+      {% endif %}
+      <div id="imagePreviewGrid" class="d-flex flex-wrap gap-2 mt-2"></div>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="has_variants" value="1" id="hasVariants" {% if product and product.has_variants %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="hasVariants">Has Multiple Variants</label>
+      </div>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="is_agarbathi" value="1" id="isAgarbathi" {% if product and product.is_agarbathi %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="isAgarbathi">Is Agarbathi Product</label>
+      </div>
+    </div>
+
+    <!-- Agarbathi fields -->
+    <div class="col-12" id="agarbathiFields" style="display: {% if product and product.is_agarbathi %}block{% else %}none{% endif %};">
+      <div class="p-3 rounded border bg-light row g-3">
+        <div class="col-12 fw-semibold small text-uppercase text-muted">Agarbathi Settings</div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Agarbathi Type</label>
+          <select name="agarbathi_type_id" class="form-select form-select-sm">
+            <option value="">Select type...</option>
+            {% for t in agarbathi_types %}
+              <option value="{{ t.id }}" {% if product and product.agarbathi_type_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Fragrance</label>
+          <select name="agarbathi_fragrance_id" class="form-select form-select-sm">
+            <option value="">Select fragrance...</option>
+            {% for f in fragrances %}
+              <option value="{{ f.id }}" {% if product and product.agarbathi_fragrance_id == f.id %}selected{% endif %}>{{ f.name }} ({{ f.agarbathi_type.name }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Packet Denomination (₹)</label>
+          <select name="packet_denomination" class="form-select form-select-sm">
+            <option value="">N/A</option>
+            {% for d in [1, 5, 10, 20, 25, 50, 100] %}
+              <option value="{{ d }}" {% if product and product.packet_denomination and product.packet_denomination|int == d %}selected{% endif %}>₹{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Sale Mode</label>
+          <select name="sale_mode" class="form-select form-select-sm">
+            <option value="both" {% if product and product.sale_mode == 'both' %}selected{% endif %}>Retail & Wholesale</option>
+            <option value="retail_only" {% if product and product.sale_mode == 'retail_only' %}selected{% endif %}>Retail Only</option>
+            <option value="wholesale_only" {% if product and product.sale_mode == 'wholesale_only' %}selected{% endif %}>Wholesale Only</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <label class="form-label fw-semibold">Description / Notes</label>
+      <textarea name="description" class="form-control" rows="2">{{ product.description if product and product.description else '' }}</textarea>
+    </div>
+
+    {% if product %}
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Status</label>
+      <select name="is_active" class="form-select">
+        <option value="1" {% if product.is_active %}selected{% endif %}>Active</option>
+        <option value="0" {% if not product.is_active %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="col-12">
+      <button type="submit" class="btn btn-slv btn-lg px-4">{{ 'Save Changes' if product else 'Create Product' }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("isAgarbathi").addEventListener("change", function() {
+    document.getElementById("agarbathiFields").style.display = this.checked ? "block" : "none";
+  });
+
+  const imgInput = document.getElementById("productImagesInput");
+  const previewGrid = document.getElementById("imagePreviewGrid");
+  if (imgInput && previewGrid) {
+    imgInput.addEventListener("change", function() {
+      previewGrid.innerHTML = "";
+      Array.from(this.files || []).forEach((file, idx) => {
+        if (!file.type.startsWith("image/")) return;
+        const wrap = document.createElement("div");
+        wrap.className = "border rounded p-1 bg-white text-center position-relative";
+        wrap.style.width = "100px";
+
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        img.onload = () => URL.revokeObjectURL(img.src);
+        img.style.width = "90px";
+        img.style.height = "90px";
+        img.style.objectFit = "cover";
+        img.className = "rounded d-block mx-auto";
+
+        const label = document.createElement("div");
+        label.className = "small text-truncate text-muted mt-1";
+        label.style.fontSize = "0.7rem";
+        label.textContent = idx === 0 ? "Preview 1" : `Preview ${idx + 1}`;
+
+        wrap.appendChild(img);
+        wrap.appendChild(label);
+        previewGrid.appendChild(wrap);
+      });
+    });
+  }
+</script>
+{% endblock %}

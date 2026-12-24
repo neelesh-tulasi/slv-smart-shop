@@ -1,0 +1,31 @@
+{% extends 'base_customer.html' %}
+{% block title %}Select Products{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <h4 class="fw-bold mb-1" style="color: var(--slv-maroon);">Welcome! Choose a Category</h4>
+  <p class="text-muted small mb-0">Tap any category below to select products and quantities.</p>
+</div>
+
+<div class="row g-3">
+  {% for cat in categories %}
+  <div class="col-12 col-sm-6 col-lg-4">
+    <a href="{{ url_for('customer_select.browse_category', cat_id=cat.id) }}" class="cust-cat-card h-100">
+      <div class="d-flex align-items-center gap-3">
+        <div class="cust-cat-icon flex-shrink-0">
+          {% if 'tailor' in cat.slug %}<i class="bi bi-scissors"></i>
+          {% elif 'flower' in cat.slug %}<i class="bi bi-flower1"></i>
+          {% elif 'hotel' in cat.slug %}<i class="bi bi-box2"></i>
+          {% elif 'agarbathi' in cat.slug %}<i class="bi bi-stars"></i>
+          {% elif 'pooja' in cat.slug %}<i class="bi bi-brightness-high"></i>
+          {% else %}<i class="bi bi-grid"></i>{% endif %}
+        </div>
+        <div>
+          <div class="fw-bold fs-6">{{ cat.name }}</div>
+          <div class="small text-muted">{{ cat.description or 'Browse items' }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
