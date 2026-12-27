@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline | SLV Shop Owner</title>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; text-align: center; }
+    .box { max-width: 400px; background: #fff; border: 1px solid #E5DCD2; border-radius: 16px; padding: 28px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .btn { display: inline-block; margin-top: 14px; padding: 10px 22px; background: #5B2333; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; border: 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h3 style="color:#5B2333; margin-top:0;">You are Offline</h3>
+    <p style="color:#6C6265; font-size:0.95rem;">
+      SLV Owner App needs an active internet connection for live billing, stock, and customer data.
+    </p>
+    <button class="btn" onclick="window.location.reload()">Try Again</button>
+  </div>
+</body>
+</html>

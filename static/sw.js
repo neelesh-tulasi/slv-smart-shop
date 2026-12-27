@@ -1,12 +1,16 @@
 // Owner PWA Service Worker (scoped strictly to /admin/)
 // SECURITY RULE: Never cache sensitive admin HTML, billing, payment, credit, or customer data.
-const STATIC_CACHE = "slv-owner-static-v2";
+const STATIC_CACHE = "slv-owner-static-v3";
+const OFFLINE_URL = "/admin/offline";
 const SAFE_STATIC_PREFIXES = [
   "/static/css/",
   "/static/images/"
 ];
 
 self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll([OFFLINE_URL, "/static/css/style.css"]))
+  );
   self.skipWaiting();
 });
 
@@ -24,7 +28,15 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never cache admin pages, APIs, billing, payments, or customer data
+  // Navigation requests to /admin/: always network no-store, fallback to offline shell only on network failure
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req, { cache: "no-store" }).catch(() => caches.match(OFFLINE_URL))
+    );
+    return;
+  }
+
+  // Never cache admin APIs, billing, payments, or customer data
   if (url.origin !== self.location.origin || !SAFE_STATIC_PREFIXES.some((p) => url.pathname.startsWith(p))) {
     event.respondWith(fetch(req, { cache: "no-store" }));
     return;

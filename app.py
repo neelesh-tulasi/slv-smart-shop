@@ -1,5 +1,6 @@
 import os
-from flask import Flask, render_template, send_from_directory
+import secrets
+from flask import Flask, abort, render_template, request, send_from_directory, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 from extensions import db
@@ -20,6 +21,29 @@ def create_app(config_class=Config):
         resp.headers["Service-Worker-Allowed"] = "/admin/"
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         return resp
+
+    @app.route("/admin/offline")
+    def admin_offline():
+        return render_template("admin/offline.html")
+
+    def get_csrf_token() -> str:
+        token = session.get("_csrf_token")
+        if not token:
+            token = secrets.token_hex(32)
+            session["_csrf_token"] = token
+        return token
+
+    app.jinja_env.globals["csrf_token"] = get_csrf_token
+
+    @app.before_request
+    def csrf_protect():
+        if not app.config.get("WTF_CSRF_ENABLED", True):
+            return
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            expected = session.get("_csrf_token")
+            submitted = request.form.get("csrf_token") or request.headers.get("X-CSRFToken")
+            if not expected or not submitted or not secrets.compare_digest(expected, submitted):
+                abort(400, description="CSRF validation failed. Please refresh the page and try again.")
 
     @app.context_processor
     def inject_globals():

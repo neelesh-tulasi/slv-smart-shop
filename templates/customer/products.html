@@ -92,10 +92,11 @@ document.querySelectorAll(".add-to-list-form").forEach(form => {
     const orig = btn.innerHTML;
     btn.disabled = true;
     try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
       const resp = await fetch(form.action, {
         method: "POST",
         body: new FormData(form),
-        headers: { "X-Requested-With": "XMLHttpRequest" }
+        headers: { "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": csrfToken }
       });
       const data = await resp.json();
       if (data.ok) {

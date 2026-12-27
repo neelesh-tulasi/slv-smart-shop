@@ -237,6 +237,8 @@ function updateField(idx, field, val) {
 }
 
 function removeItem(idx) {
+  const name = billItems[idx] ? billItems[idx].product_name : "this product";
+  if (!confirm(`Remove ${name} from the bill?`)) return;
   billItems.splice(idx, 1);
   renderItems();
 }

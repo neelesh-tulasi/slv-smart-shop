@@ -206,3 +206,10 @@ def submit():
 def success(ref):
     sel = CustomerSelection.query.filter_by(reference_no=ref).first_or_404()
     return render_template("customer/success.html", selection=sel, cart_count=0)
+
+
+@customer_select_bp.route("/status/<ref>")
+def check_status(ref):
+    """Public no-price selection status view so customers can see verified/adjusted items."""
+    sel = CustomerSelection.query.filter_by(reference_no=ref).first_or_404()
+    return render_template("customer/status.html", selection=sel, cart_count=0)

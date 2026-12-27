@@ -426,6 +426,88 @@ def test_verified_selection_to_billing_workflow_and_duplicate_guard(app, client,
             cash_paid=75.00,
         )
 
+    # 8. Public customer status page shows approved qty without prices
+    status_page = client.get(f"/select/status/{sel.reference_no}")
+    assert status_page.status_code == 200
+    assert b"Bill Created" in status_page.data
+    assert b"\xe2\x82\xb9" not in status_page.data
+
+
+def test_purchase_draft_confirm_negative_stock_and_damage(app, client, admin):
+    from services.stock_service import record_opening_stock, adjust_stock
+    from models.supplier import Supplier, Purchase
+
+    p = Product.query.filter(Product.has_variants.is_(False)).first()
+    sup = Supplier.query.first()
+    record_opening_stock(p.id, 10, admin.id)
+    db.session.commit()
+
+    # Negative stock blocked on confirmed counted item without explicit override
+    with pytest.raises(ValueError, match="Insufficient stock"):
+        adjust_stock(p.id, -15, "sale_out", admin.id, reason="Test over-sell")
+    db.session.rollback()
+
+    # Damaged stock deduction reduces stock
+    adjust_stock(p.id, -2, "damaged_adjustment", admin.id, reason="Torn packet")
+    db.session.commit()
+    assert p.current_stock == Decimal("8")
+
+    # Purchase saved as DRAFT does NOT increase stock; confirming DOES
+    client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
+    import json
+    client.post(
+        "/admin/purchases/new",
+        data={
+            "supplier_id": sup.id,
+            "save_mode": "draft",
+            "payment_method": "cash",
+            "items_json": json.dumps([{"product_id": p.id, "quantity": 12, "purchase_price": 20}]),
+        },
+        follow_redirects=True,
+    )
+    purchase = Purchase.query.order_by(Purchase.id.desc()).first()
+    assert purchase.status == "draft"
+    assert p.current_stock == Decimal("8")  # unchanged!
+
+    client.post(f"/admin/purchases/{purchase.id}/confirm", follow_redirects=True)
+    db.session.refresh(purchase)
+    db.session.refresh(p)
+    assert purchase.status == "confirmed"
+    assert p.current_stock == Decimal("20")  # 8 + 12
+
+
+def test_reports_csv_pdf_offline_pwa_and_csrf(app, client, admin):
+    p = Product.query.filter(Product.has_variants.is_(False)).first()
+    create_confirmed_bill(
+        admin_id=admin.id,
+        items_data=[{"product_id": p.id, "paid_qty": 2, "unit_price": 30.00}],
+        cash_paid=60.00,
+    )
+    db.session.commit()
+
+    client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
+
+    # Dashboard, Reports CSV & PDF, Offline PWA fallback
+    assert client.get("/admin/dashboard").status_code == 200
+    assert client.get("/admin/offline").status_code == 200
+    csv_resp = client.get("/admin/reports/export/csv?period=today")
+    assert csv_resp.status_code == 200
+    assert b"Bill Number" in csv_resp.data
+    pdf_resp = client.get("/admin/reports/export/pdf?period=today")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.data.startswith(b"%PDF")
+
+    # Logout blocks admin routes
+    client.post("/admin/logout")
+    assert client.get("/admin/dashboard").status_code == 302
+
+    # CSRF check when WTF_CSRF_ENABLED=True
+    app.config["WTF_CSRF_ENABLED"] = True
+    bad = client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
+    assert bad.status_code == 400
+    app.config["WTF_CSRF_ENABLED"] = False
+
+
 
     # Log in as owner & verify PWA tags + live selection appearance
     client.post("/admin/login", data={"username": "owner", "password": "slv12345"})

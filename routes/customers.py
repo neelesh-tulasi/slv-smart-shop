@@ -3,6 +3,7 @@ from extensions import db
 from models.billing import Bill
 from models.customer import Customer, CustomerBusinessType, CustomerPricingCategory
 from models.payment import CreditRecord, Payment
+from models.selection import CustomerSelection
 from routes.auth import login_required
 from services.audit_service import log_action
 
@@ -55,14 +56,29 @@ def detail(customer_id):
         flash("Customer not found.", "danger")
         return redirect(url_for("customers.list_customers"))
     bills = c.bills.order_by(Bill.created_at.desc()).all()
+    confirmed_bills = [b for b in bills if b.status == "confirmed"]
+    total_purchases = sum(float(b.total_amount) for b in confirmed_bills)
+    total_payments = sum(float(b.total_paid) for b in confirmed_bills)
+    last_purchase = confirmed_bills[0].created_at if confirmed_bills else None
     payments = c.payments.order_by(Payment.paid_at.desc()).all()
     credits = c.credit_records.order_by(CreditRecord.created_at.desc()).all()
+
+    prev_selections = []
+    if c.mobile:
+        prev_selections = CustomerSelection.query.filter_by(customer_mobile=c.mobile).order_by(CustomerSelection.created_at.desc()).limit(10).all()
+    else:
+        prev_selections = CustomerSelection.query.filter(CustomerSelection.customer_name.ilike(c.name)).order_by(CustomerSelection.created_at.desc()).limit(10).all()
+
     return render_template(
         "admin/customers/detail.html",
         customer=c,
         bills=bills,
+        total_purchases=total_purchases,
+        total_payments=total_payments,
+        last_purchase=last_purchase,
         payments=payments,
         credits=credits,
+        prev_selections=prev_selections,
         business_types=CustomerBusinessType.query.filter_by(is_active=True).all(),
         pricing_categories=CustomerPricingCategory.query.filter_by(is_active=True).all(),
     )

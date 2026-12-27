@@ -71,25 +71,30 @@ def adjust_stock(
     reference_type: str | None = None,
     reference_id: int | None = None,
     reason: str | None = None,
+    allow_negative: bool = False,
 ) -> StockMovement:
     """
     Apply a signed stock change inside the current DB transaction.
-    If stock was unknown (NULL) before a purchase_in, initializes it to the purchased qty
-    while keeping is_opening_stock_set intact or setting it false until owner counts.
-    Wait: for sales/adjustments on unknown stock, we safely start from 0 only if explicitly
-    adjusted, OR allow sale_out to record accurate deduction from current balance (warning in UI).
+    - If opening stock IS set and resulting stock would go negative, blocks unless allow_negative=True.
+    - If stock was unknown (NULL), records movement without falsely treating opening stock as 0.
     """
     delta = _to_dec(quantity_change)
     target = get_target(product_id, variant_id)
 
     if target.current_stock is None:
-        # Unknown stock before this transaction
-        if movement_type == "purchase_in":
-            new_balance = delta
-        else:
-            new_balance = delta
+        new_balance = delta
     else:
         new_balance = _to_dec(target.current_stock) + delta
+        if (
+            target.is_opening_stock_set
+            and new_balance < Decimal("0")
+            and not allow_negative
+            and delta < Decimal("0")
+        ):
+            name = target.variant_label if hasattr(target, "variant_label") else target.name
+            raise ValueError(
+                f"Insufficient stock for {name}. Available: {target.current_stock}, requested deduction: {abs(delta)}."
+            )
 
     target.current_stock = new_balance
     if movement_type == "opening_stock":

@@ -59,7 +59,7 @@ def seed_defaults(include_sample_data: bool = True):
         cat_map[slug] = cat
 
     # 4. Customer Business Types (separate from pricing category!)
-    for bt in ["Tailoring Shop", "Flower Shop", "Garland Maker", "General Customer", "Small Restaurant", "Hotel"]:
+    for bt in ["Tailoring Shop", "Flower Shop", "Garland Maker", "General Customer", "Small Restaurant", "Hotel", "Other"]:
         if not CustomerBusinessType.query.filter_by(name=bt).first():
             db.session.add(CustomerBusinessType(name=bt))
 

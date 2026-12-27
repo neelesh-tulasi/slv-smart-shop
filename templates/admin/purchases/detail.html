@@ -3,10 +3,20 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div>
-    <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">Purchase #{{ purchase.id }}</h4>
+    <h4 class="fw-bold mb-0" style="color: var(--slv-maroon);">
+      Purchase #{{ purchase.id }}
+      {% if purchase.status == 'draft' %}<span class="badge bg-warning text-dark ms-2">DRAFT</span>{% else %}<span class="badge bg-success ms-2">CONFIRMED</span>{% endif %}
+    </h4>
     <div class="small text-muted">{{ purchase.supplier.name }} · {{ purchase.purchase_date.strftime('%d-%b-%Y') }} · Bill: {{ purchase.supplier_bill_no or '-' }}</div>
   </div>
-  <a href="{{ url_for('purchases.list_purchases') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+  <div class="d-flex gap-2">
+    {% if purchase.status == 'draft' %}
+    <form method="post" action="{{ url_for('purchases.confirm_draft', purchase_id=purchase.id) }}" onsubmit="return confirm('Confirm this purchase and add items to stock?');">
+      <button type="submit" class="btn btn-success btn-sm">Confirm Purchase & Add Stock</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('purchases.list_purchases') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
 </div>
 <div class="card card-slv p-3">
   <table class="table align-middle mb-0">

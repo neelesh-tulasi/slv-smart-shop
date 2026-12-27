@@ -72,7 +72,10 @@
     </div>
   </div>
   <hr>
-  <button type="submit" class="btn btn-slv btn-lg">Confirm Purchase & Add Stock</button>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="submit" name="save_mode" value="confirmed" class="btn btn-slv btn-lg">Confirm Purchase & Add Stock</button>
+    <button type="submit" name="save_mode" value="draft" class="btn btn-outline-dark btn-lg">Save as Draft (No Stock Change)</button>
+  </div>
 </form>
 {% endblock %}
 {% block scripts %}

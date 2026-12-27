@@ -13,6 +13,33 @@ from services.audit_service import log_action
 purchases_bp = Blueprint("purchases", __name__, url_prefix="/admin/purchases")
 
 
+def _apply_purchase_stock(purchase: Purchase, admin_id: int):
+    for item in purchase.items.all():
+        adjust_stock(
+            product_id=item.product_id,
+            variant_id=item.variant_id,
+            quantity_change=item.quantity,
+            movement_type="purchase_in",
+            admin_id=admin_id,
+            reference_type="purchase",
+            reference_id=purchase.id,
+            reason=f"Purchase #{purchase.id} ({purchase.supplier_bill_no or 'No Bill No'})",
+        )
+        sp = SupplierProduct.query.filter_by(
+            supplier_id=purchase.supplier_id, product_id=item.product_id
+        ).first()
+        if sp:
+            sp.last_purchase_price = item.purchase_price
+        else:
+            db.session.add(
+                SupplierProduct(
+                    supplier_id=purchase.supplier_id,
+                    product_id=item.product_id,
+                    last_purchase_price=item.purchase_price,
+                )
+            )
+
+
 @purchases_bp.route("/")
 @login_required
 def list_purchases():
@@ -41,6 +68,9 @@ def new_purchase():
         except ValueError:
             p_date = date.today()
 
+        save_mode = request.form.get("save_mode") or "confirmed"
+        purchase_status = "draft" if save_mode == "draft" else "confirmed"
+
         attachment_path = None
         att_file = request.files.get("attachment")
         if att_file and att_file.filename:
@@ -61,10 +91,10 @@ def new_purchase():
                 supplier_bill_no=(request.form.get("supplier_bill_no") or "").strip() or None,
                 purchase_date=p_date,
                 payment_method=request.form.get("payment_method") or "cash",
-                payment_status=request.form.get("payment_status") or "paid",
+                payment_status=request.form.get("payment_status") or ("pending" if purchase_status == "draft" else "paid"),
                 attachment_path=attachment_path,
                 notes=(request.form.get("notes") or "").strip() or None,
-                status="confirmed",
+                status=purchase_status,
                 created_by=session["admin_id"],
             )
             db.session.add(purchase)
@@ -98,31 +128,18 @@ def new_purchase():
                     )
                 )
 
-                # Increase stock atomically
-                adjust_stock(
-                    product_id=product.id,
-                    variant_id=variant.id if variant else None,
-                    quantity_change=qty,
-                    movement_type="purchase_in",
-                    admin_id=session["admin_id"],
-                    reference_type="purchase",
-                    reference_id=purchase.id,
-                    reason=f"Purchase #{purchase.id} ({purchase.supplier_bill_no or 'No Bill No'})",
-                )
-
-                # Link supplier & product
-                sp = SupplierProduct.query.filter_by(supplier_id=supplier_id, product_id=product.id).first()
-                if sp:
-                    sp.last_purchase_price = price
-                else:
-                    db.session.add(
-                        SupplierProduct(supplier_id=supplier_id, product_id=product.id, last_purchase_price=price)
-                    )
-
             purchase.total_amount = total
-            log_action("purchase_confirmed", "purchase", purchase.id, {"total": str(total)})
+            db.session.flush()
+
+            if purchase_status == "confirmed":
+                _apply_purchase_stock(purchase, session["admin_id"])
+                log_action("purchase_confirmed", "purchase", purchase.id, {"total": str(total)})
+                flash(f"Purchase #{purchase.id} confirmed and stock updated!", "success")
+            else:
+                log_action("purchase_draft_saved", "purchase", purchase.id, {"total": str(total)})
+                flash(f"Purchase #{purchase.id} saved as draft (stock NOT updated yet).", "info")
+
             db.session.commit()
-            flash(f"Purchase #{purchase.id} confirmed and stock updated!", "success")
             return redirect(url_for("purchases.detail", purchase_id=purchase.id))
         except (ValueError, Exception) as e:
             db.session.rollback()
@@ -147,3 +164,23 @@ def detail(purchase_id):
         flash("Purchase not found.", "danger")
         return redirect(url_for("purchases.list_purchases"))
     return render_template("admin/purchases/detail.html", purchase=p)
+
+
+@purchases_bp.route("/<int:purchase_id>/confirm", methods=["POST"])
+@login_required
+def confirm_draft(purchase_id):
+    p = db.session.get(Purchase, purchase_id)
+    if not p:
+        flash("Purchase not found.", "danger")
+        return redirect(url_for("purchases.list_purchases"))
+    if p.status != "draft":
+        flash("Only draft purchases can be confirmed.", "warning")
+        return redirect(url_for("purchases.detail", purchase_id=p.id))
+
+    p.status = "confirmed"
+    p.payment_status = "paid"
+    _apply_purchase_stock(p, session["admin_id"])
+    log_action("purchase_confirmed", "purchase", p.id, {"total": str(p.total_amount)})
+    db.session.commit()
+    flash(f"Purchase #{p.id} confirmed and stock updated!", "success")
+    return redirect(url_for("purchases.detail", purchase_id=p.id))
