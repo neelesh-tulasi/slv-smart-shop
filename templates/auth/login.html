@@ -43,10 +43,34 @@
     </form>
 
     <div class="text-center mt-4 pt-3 border-top">
+      <button type="button" id="loginInstallBtn" class="btn btn-gold btn-sm w-100 mb-2 d-none">
+        <i class="bi bi-download me-1"></i> Install SLV Owner App
+      </button>
       <a href="{{ url_for('customer_select.index') }}" class="text-decoration-none small fw-semibold" style="color: var(--slv-maroon);">
         <i class="bi bi-qr-code-scan me-1"></i> Open Customer Product Selection Page
       </a>
     </div>
   </div>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/admin/sw.js", { scope: "/admin/" }).catch(() => {});
+    }
+    let deferredPrompt = null;
+    const btn = document.getElementById("loginInstallBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (btn) btn.classList.remove("d-none");
+    });
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btn.classList.add("d-none");
+      });
+    }
+  </script>
 </body>
 </html>

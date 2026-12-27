@@ -319,6 +319,15 @@ def test_hybrid_pwa_owner_vs_customer_website_separation(app, client):
     mjson = manifest.get_json()
     assert mjson["scope"] == "/admin/"
     assert mjson["start_url"] == "/admin/dashboard"
+    assert mjson["display"] == "standalone"
+    for icon in mjson["icons"]:
+        assert client.get(icon["src"]).status_code == 200
+
+    # Login page also registers SW & manifest for Android install
+    login_page = client.get("/admin/login")
+    assert login_page.status_code == 200
+    assert b"manifest.json" in login_page.data
+    assert b"/admin/sw.js" in login_page.data
 
     # Log in as owner & verify PWA tags + live selection appearance
     client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
