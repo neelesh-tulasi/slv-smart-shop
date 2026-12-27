@@ -76,31 +76,52 @@ def new_bill():
     customers = Customer.query.filter_by(is_active=True).order_by(Customer.name).all()
     prefill_items = []
     selection = None
+    matched_customer_id = None
     sel_id = request.args.get("selection_id", type=int)
     if sel_id:
         selection = db.session.get(CustomerSelection, sel_id)
-        if selection:
-            for si in selection.items.all():
-                ref = get_reference_price_info(si.product_id, si.variant_id)
-                prefill_items.append(
-                    {
-                        "product_id": si.product_id,
-                        "variant_id": si.variant_id,
-                        "product_name": si.product_name_snapshot,
-                        "variant_label": si.variant_label_snapshot or "",
-                        "unit": si.unit_snapshot,
-                        "paid_qty": float(si.requested_qty),
-                        "free_qty": 0,
-                        "unit_price": ref.get("reference_selling_price") or "",
-                        "discount": 0,
-                        "ref_info": ref,
-                    }
-                )
+        if not selection:
+            flash("Customer selection not found.", "danger")
+            return redirect(url_for("selections.list_selections"))
+        if selection.converted_bill_id or selection.status in ("bill_created", "converted_to_bill"):
+            flash(f"A bill has already been created for {selection.reference_no}.", "warning")
+            return redirect(url_for("billing.view_bill", bill_id=selection.converted_bill_id))
+        if selection.status != "verified":
+            flash("Please verify this selection ('Verified – Ready for Billing') before creating a bill.", "warning")
+            return redirect(url_for("selections.detail", sel_id=selection.id))
+
+        if selection.customer_mobile:
+            matched = Customer.query.filter_by(mobile=selection.customer_mobile, is_active=True).first()
+            if matched:
+                matched_customer_id = matched.id
+
+        for si in selection.items.all():
+            if not si.is_available:
+                continue
+            qty = float(si.effective_qty)
+            if qty <= 0:
+                continue
+            ref = get_reference_price_info(si.product_id, si.variant_id, matched_customer_id)
+            prefill_items.append(
+                {
+                    "product_id": si.product_id,
+                    "variant_id": si.variant_id,
+                    "product_name": si.product_name_snapshot,
+                    "variant_label": si.variant_label_snapshot or "",
+                    "unit": si.unit_snapshot,
+                    "paid_qty": qty,
+                    "free_qty": 0,
+                    "unit_price": "",
+                    "discount": 0,
+                    "ref_info": ref,
+                }
+            )
 
     return render_template(
         "admin/billing/new.html",
         customers=customers,
         selection=selection,
+        matched_customer_id=matched_customer_id,
         prefill_items_json=json.dumps(prefill_items),
         idempotency_token=uuid.uuid4().hex,
     )

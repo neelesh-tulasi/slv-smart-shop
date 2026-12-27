@@ -14,6 +14,7 @@ def app():
         seed_defaults(include_sample_data=True)
         yield application
         db.session.remove()
+        db.session.execute(db.text("PRAGMA foreign_keys=OFF"))
         db.drop_all()
 
 

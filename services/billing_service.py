@@ -69,6 +69,15 @@ def create_confirmed_bill(
     if not items_data:
         raise ValueError("Please add at least one product to the bill.")
 
+    if selection_id:
+        sel_check = db.session.get(CustomerSelection, selection_id)
+        if not sel_check:
+            raise ValueError("Customer selection not found.")
+        if sel_check.converted_bill_id or sel_check.status in ("bill_created", "converted_to_bill"):
+            raise ValueError("A bill has already been created for this customer selection.")
+        if sel_check.status != "verified":
+            raise ValueError("Customer selection must be verified ('Verified – Ready for Billing') before creating a bill.")
+
     customer = db.session.get(Customer, customer_id) if customer_id else None
     if customer_id and not customer:
         raise ValueError("Selected customer not found.")
@@ -303,11 +312,11 @@ def create_confirmed_bill(
             )
         )
 
-    # Mark linked customer selection as converted
+    # Mark linked customer selection as bill_created
     if selection_id:
         sel = db.session.get(CustomerSelection, selection_id)
         if sel:
-            sel.status = "converted_to_bill"
+            sel.status = "bill_created"
             sel.converted_bill_id = bill.id
 
     log_action(

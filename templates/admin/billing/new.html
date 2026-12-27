@@ -28,7 +28,7 @@
             <select name="customer_id" id="customerSelect" class="form-select">
               <option value="">Walk-in Customer (No Registration)</option>
               {% for c in customers %}
-                <option value="{{ c.id }}" data-mobile="{{ c.mobile or '' }}" data-credit="{{ '1' if c.is_credit_eligible else '0' }}">
+                <option value="{{ c.id }}" data-mobile="{{ c.mobile or '' }}" data-credit="{{ '1' if c.is_credit_eligible else '0' }}" {% if matched_customer_id == c.id %}selected{% endif %}>
                   {{ c.name }}{% if c.mobile %} ({{ c.mobile }}){% endif %}
                 </option>
               {% endfor %}

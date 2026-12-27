@@ -62,11 +62,42 @@ def create_app(config_class=Config):
     with app.app_context():
         import models  # noqa: F401
         db.create_all()
+        _ensure_selection_columns()
         if not app.config.get("TESTING") and not models.Admin.query.first():
             from seed import seed_defaults
             seed_defaults(include_sample_data=True)
 
     return app
+
+
+def _ensure_selection_columns():
+    """Safely add new verification columns to existing SQLite/PostgreSQL tables without data loss."""
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    existing_tables = inspector.get_table_names()
+    if "customer_selections" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("customer_selections")}
+        stmts = []
+        if "verified_by" not in cols:
+            stmts.append("ALTER TABLE customer_selections ADD COLUMN verified_by INTEGER")
+        if "verified_at" not in cols:
+            stmts.append("ALTER TABLE customer_selections ADD COLUMN verified_at TIMESTAMP")
+        if "rejection_reason" not in cols:
+            stmts.append("ALTER TABLE customer_selections ADD COLUMN rejection_reason TEXT")
+        for s in stmts:
+            db.session.execute(text(s))
+    if "selection_items" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("selection_items")}
+        stmts = []
+        if "approved_qty" not in cols:
+            stmts.append("ALTER TABLE selection_items ADD COLUMN approved_qty NUMERIC(12, 3)")
+        if "is_available" not in cols:
+            stmts.append("ALTER TABLE selection_items ADD COLUMN is_available BOOLEAN NOT NULL DEFAULT TRUE")
+        if "verification_note" not in cols:
+            stmts.append("ALTER TABLE selection_items ADD COLUMN verification_note VARCHAR(255)")
+        for s in stmts:
+            db.session.execute(text(s))
+    db.session.commit()
 
 
 app = create_app()

@@ -48,9 +48,11 @@ def index():
 
     recent_bills = Bill.query.order_by(Bill.created_at.desc()).limit(6).all()
     recent_selections = (
-        CustomerSelection.query.filter(CustomerSelection.status.in_(["new", "under_review", "availability_checked"]))
+        CustomerSelection.query.filter(
+            CustomerSelection.status.in_(["new", "under_review", "verified", "availability_checked"])
+        )
         .order_by(CustomerSelection.created_at.desc())
-        .limit(5)
+        .limit(6)
         .all()
     )
 

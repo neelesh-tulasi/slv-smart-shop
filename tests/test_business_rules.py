@@ -329,6 +329,104 @@ def test_hybrid_pwa_owner_vs_customer_website_separation(app, client):
     assert b"manifest.json" in login_page.data
     assert b"/admin/sw.js" in login_page.data
 
+
+def test_verified_selection_to_billing_workflow_and_duplicate_guard(app, client, admin):
+    from services.stock_service import record_opening_stock
+    prods = Product.query.filter(Product.has_variants.is_(False)).limit(2).all()
+    p1, p2 = prods[0], prods[1]
+    record_opening_stock(p1.id, 20, admin.id)
+    record_opening_stock(p2.id, 20, admin.id)
+    db.session.commit()
+
+    # 1. Customer submits selection -> New, stock unchanged
+    client.post("/select/cart/add", data={"product_id": p1.id, "qty": "5"})
+    client.post("/select/cart/add", data={"product_id": p2.id, "qty": "2"})
+    client.post("/select/submit", data={"customer_name": "Ramesh [Test]", "customer_mobile": "9876543210"})
+    sel = CustomerSelection.query.order_by(CustomerSelection.id.desc()).first()
+    assert sel.status == "new"
+    assert p1.current_stock == Decimal("20")
+
+    client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
+
+    # 2. Cannot create bill before verification
+    unverified_get = client.get(f"/admin/billing/new?selection_id={sel.id}")
+    assert unverified_get.status_code == 302
+    with pytest.raises(ValueError, match="must be verified"):
+        create_confirmed_bill(
+            admin_id=admin.id,
+            items_data=[{"product_id": p1.id, "paid_qty": 5, "unit_price": 10}],
+            selection_id=sel.id,
+            cash_paid=50,
+        )
+
+    # 3. Owner reviews: modifies p1 qty 5->3, marks p2 unavailable, saves Under Review
+    items = sel.items.all()
+    i1 = next(i for i in items if i.product_id == p1.id)
+    i2 = next(i for i in items if i.product_id == p2.id)
+    client.post(
+        f"/admin/selections/{sel.id}/verify",
+        data={
+            "action": "save_review",
+            f"approved_qty_{i1.id}": "3",
+            f"available_{i1.id}": "1",
+            f"approved_qty_{i2.id}": "0",
+        },
+    )
+    db.session.refresh(sel)
+    assert sel.status == "under_review"
+    detail_review = client.get(f"/admin/selections/{sel.id}")
+    assert b"Create Bill" not in detail_review.data
+    assert p1.current_stock == Decimal("20")
+
+    # 4. Owner marks Verified - Ready for Billing -> Create Bill appears, stock still 20
+    client.post(
+        f"/admin/selections/{sel.id}/verify",
+        data={
+            "action": "verify_ready",
+            f"approved_qty_{i1.id}": "3",
+            f"available_{i1.id}": "1",
+            f"approved_qty_{i2.id}": "0",
+        },
+    )
+    db.session.refresh(sel)
+    assert sel.status == "verified"
+    detail_verified = client.get(f"/admin/selections/{sel.id}")
+    assert b"Create Bill" in detail_verified.data
+    assert p1.current_stock == Decimal("20")
+
+    # 5. Billing page loads ONLY available item with approved qty 3
+    bill_page = client.get(f"/admin/billing/new?selection_id={sel.id}")
+    assert bill_page.status_code == 200
+    assert p1.name.encode() in bill_page.data
+    assert p2.name.encode() not in bill_page.data
+
+    # 6. Confirm final bill -> stock deducts ONLY now, status becomes bill_created
+    bill = create_confirmed_bill(
+        admin_id=admin.id,
+        items_data=[{"product_id": p1.id, "paid_qty": 3, "unit_price": 25.00}],
+        selection_id=sel.id,
+        walkin_name=sel.customer_name,
+        cash_paid=75.00,
+    )
+    db.session.commit()
+    db.session.refresh(sel)
+    assert sel.status == "bill_created"
+    assert sel.converted_bill_id == bill.id
+    assert p1.current_stock == Decimal("17")  # 20 - 3
+    assert p2.current_stock == Decimal("20")  # untouched
+
+    # 7. Duplicate bill for same selection is prevented
+    dup_get = client.get(f"/admin/billing/new?selection_id={sel.id}")
+    assert dup_get.status_code == 302
+    with pytest.raises(ValueError, match="already been created"):
+        create_confirmed_bill(
+            admin_id=admin.id,
+            items_data=[{"product_id": p1.id, "paid_qty": 3, "unit_price": 25.00}],
+            selection_id=sel.id,
+            cash_paid=75.00,
+        )
+
+
     # Log in as owner & verify PWA tags + live selection appearance
     client.post("/admin/login", data={"username": "owner", "password": "slv12345"})
     dash = client.get("/admin/dashboard")
