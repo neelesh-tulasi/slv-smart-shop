@@ -15,9 +15,11 @@ for folder in (DATABASE_DIR, PRODUCT_UPLOAD_DIR, PURCHASE_UPLOAD_DIR):
 def _normalize_database_url(url: str | None) -> str:
     if not url:
         return f"sqlite:///{(DATABASE_DIR / 'shop.db').as_posix()}"
-    # Heroku/Render compatibility for postgres:// URLs
+    # Render/Heroku compatibility: normalize to psycopg v3 driver
     if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
+        return url.replace("postgres://", "postgresql+psycopg://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
     return url
 
 
